@@ -1,0 +1,15 @@
+# .cargo/config.toml — Cargo workspace configuration for the autogravity workspace.
+#
+# Defines the `xtask` alias so that `cargo xtask <subcommand>` runs the
+# xtask crate from anywhere within the repo tree.
+#
+# Usage:
+#   cargo xtask build            Build WASM worker → dist/ag_vscode.wasm
+#   cargo xtask build --release  Release-optimised WASM build
+#   cargo xtask build-cli        Build standalone autogravity CLI binary
+#   cargo xtask package          Assemble out/autogravity.vsix
+#   cargo xtask test             Run all workspace tests
+#   cargo xtask clean            Remove dist/ and out/
+
+[alias]
+xtask = "run --package xtask --"

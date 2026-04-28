@@ -1,0 +1,27 @@
+[package]
+name        = "autogravity-cli"
+description = "Standalone CLI for the autogravity auto-run patcher"
+version.workspace    = true
+edition.workspace    = true
+authors.workspace    = true
+license.workspace    = true
+repository.workspace = true
+
+[features]
+## Enable the visible "Scroll to bottom" button helper patch.
+## Pass --features scroll-to-bottom to cargo run/build to activate.
+scroll-to-bottom = ["ag-patcher/scroll-to-bottom"]
+
+## Enable the grouped "Expand all" toggle helper patch.
+## Pass --features expand-all to cargo run/build to activate.
+expand-all = ["ag-patcher/expand-all"]
+
+[[bin]]
+name = "autogravity"
+path = "src/main.rs"
+
+[dependencies]
+ag-patcher  = { path = "../patcher" }
+clap        = { workspace = true }
+env_logger  = { workspace = true }
+log         = { workspace = true }

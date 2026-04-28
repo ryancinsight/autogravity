@@ -1,9 +1,9 @@
 {
-  "name": "better-antigravity",
-  "displayName": "Better Antigravity",
+  "name": "autogravity",
+  "displayName": "Autogravity",
   "description": "Community-driven fixes and improvements for Antigravity IDE — auto-run fix, chat rename, and more",
-  "version": "0.6.0",
-  "publisher": "kanezal",
+  "version": "0.7.0",
+  "publisher": "ryancinsight",
   "icon": "static/BA-background.png",
   "galleryBanner": {
     "color": "#1a1a1a",
@@ -12,13 +12,8 @@
   "markdown": "github",
   "badges": [
     {
-      "url": "https://img.shields.io/npm/v/better-antigravity",
-      "href": "https://www.npmjs.com/package/better-antigravity",
-      "description": "npm version"
-    },
-    {
       "url": "https://img.shields.io/badge/License-AGPL--3.0-blue.svg",
-      "href": "https://github.com/Kanezal/better-antigravity/blob/main/LICENSE",
+      "href": "https://github.com/ryancinsight/autogravity/blob/main/LICENSE",
       "description": "License: AGPL-3.0"
     },
     {
@@ -28,8 +23,7 @@
     }
   ],
   "engines": {
-    "vscode": "^1.85.0",
-    "node": ">=16.0.0"
+    "vscode": "^1.85.0"
   },
   "categories": [
     "Other"
@@ -37,41 +31,40 @@
   "activationEvents": [
     "onStartupFinished"
   ],
-  "main": "./dist/extension.js",
-  "bin": {
-    "better-antigravity": "cli.js"
-  },
+  "main": "./extension.js",
   "contributes": {
     "commands": [
       {
-        "command": "better-antigravity.status",
-        "title": "Better Antigravity: Show Status"
+        "command": "autogravity.status",
+        "title": "Autogravity: Show Status"
       },
       {
-        "command": "better-antigravity.revertAutoRun",
-        "title": "Better Antigravity: Revert Auto-Run Fix"
+        "command": "autogravity.revertAutoRun",
+        "title": "Autogravity: Revert Auto-Run Fix"
+      },
+      {
+        "command": "autogravity.forceScrollToEnd",
+        "title": "Autogravity: Force Scroll to End (DOM Fallback)"
       }
     ]
   },
   "scripts": {
-    "build": "node build.mjs",
-    "watch": "node build.mjs --watch",
-    "prepackage": "node -e \"require('fs').mkdirSync('out',{recursive:true})\"",
-    "package": "npm run prepackage && npx @vscode/vsce package --no-dependencies --out out/better-antigravity.vsix",
-    "publish:ovsx": "node publish-ovsx.mjs",
-    "fix:auto-run": "node fixes/auto-run-fix/patch.js",
-    "fix:auto-run:check": "node fixes/auto-run-fix/patch.js --check",
-    "fix:auto-run:revert": "node fixes/auto-run-fix/patch.js --revert"
+    "build": "cargo xtask build",
+    "build:release": "cargo xtask build --release",
+    "build:cli": "cargo xtask build-cli",
+    "package": "cargo xtask package",
+    "test": "cargo xtask test",
+    "clean": "cargo xtask clean"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Kanezal/better-antigravity"
+    "url": "https://github.com/ryancinsight/autogravity"
   },
-  "homepage": "https://github.com/Kanezal/better-antigravity#readme",
+  "homepage": "https://github.com/ryancinsight/autogravity#readme",
   "bugs": {
-    "url": "https://github.com/Kanezal/better-antigravity/issues"
+    "url": "https://github.com/ryancinsight/autogravity/issues"
   },
-  "author": "Kanezal",
+  "author": "RyanClanton",
   "license": "AGPL-3.0-or-later",
   "keywords": [
     "antigravity",
@@ -79,16 +72,6 @@
     "google-antigravity",
     "fix",
     "auto-run",
-    "rename-chat",
     "community"
-  ],
-  "devDependencies": {
-    "@types/node": "^20.0.0",
-    "@types/vscode": "^1.85.0",
-    "esbuild": "^0.20.0"
-  },
-  "dependencies": {
-    "antigravity-sdk": "^1.5.0",
-    "sql.js": "^1.14.0"
-  }
+  ]
 }

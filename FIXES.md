@@ -1,6 +1,6 @@
 # Fixes — Technical Details
 
-Detailed root cause analysis and patch descriptions for each fix in Better Antigravity.
+Detailed root cause analysis and patch descriptions for each fix in Autogravity.
 
 ---
 
@@ -59,33 +59,34 @@ From the surrounding 3000 characters, extract:
 **Step 3: Generate and inject the patch**
 
 ```javascript
-/*BA:autorun*/<useEffect>(()=>{<policyVar>===<ENUM>.EAGER&&!<secureVar>&&<confirm>(!0)},[])
+,/*BA:autorun*/_ba=<useEffect>(()=>{<policyVar>===<ENUM>.EAGER&&!<secureVar>&&<confirm>(!0)},[])
 ```
 
-The patch is injected immediately after the `onChange` handler's closing bracket.
+The patch is injected as a comma-prefixed assignment expression immediately after
+the `onChange` handler's closing `])`, keeping it syntactically valid inside the
+surrounding minified `var`-declaration list.
+
+- Leading `,` — continues the var-decl list without breaking the comma-separated chain.
+- `_ba=` — gives the expression a left-hand side (a bare call is a syntax error in a var-initialiser position).
+- No trailing `,` — the original `,E=…` separator that follows already provides the separator.
 
 ### Example Output
 
 ```
- Antigravity "Always Proceed" Auto-Run Fix
+╔══════════════════════════════════════════════════╗
+║  Antigravity "Always Proceed" Auto-Run Fix      ║
+║  autogravity — Rust edition                     ║
+╚══════════════════════════════════════════════════╝
+[INFO  ag_patcher::installer] Antigravity found via default location: D:\Antigravity
+[INFO  autogravity] Install root: D:\Antigravity
+[INFO  autogravity] Version:      1.107.0 (IDE 1.19.6)
 
- C:\Users\user\AppData\Local\Programs\Antigravity
- Version: 1.107.0 (IDE 1.19.5)
+  ✅ [workbench] Patched (+56 bytes)
+  ✅ [jetskiAgent] Patched (+55 bytes)
 
-  [workbench] Found onChange at offset 12362782
-     callback=Mt, enum=Dhe, confirm=b
-     policyVar=u
-     secureVar=d
-     useEffect=mn (confidence: 30 hits)
-  [workbench] Patched (+43 bytes)
-  [jetskiAgent] Found onChange at offset 8388797
-     callback=ve, enum=rx, confirm=F
-     policyVar=d
-     secureVar=f
-     useEffect=At (confidence: 55 hits)
-  [jetskiAgent] Patched (+42 bytes)
-
-Done! Restart Antigravity.
+✨ Done! Restart Antigravity.
+💡 Run 'autogravity revert' to undo.
+⚠️  Re-run after Antigravity updates.
 ```
 
 ### Safety

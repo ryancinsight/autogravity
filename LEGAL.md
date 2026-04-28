@@ -8,7 +8,7 @@ endorsed by, or sponsored by Google LLC or any of its subsidiaries.**
 
 ## Nature of the Project
 
-Better Antigravity provides **bugfix patches** that restore documented, expected
+Autogravity provides **bugfix patches** that restore documented, expected
 functionality in Antigravity IDE. Specifically:
 
 - The "Always Proceed" terminal execution policy is documented to auto-execute
@@ -52,7 +52,7 @@ acknowledge that:
 ## Takedown
 
 If Google or the Antigravity team requests removal of this project, we will
-comply promptly. Contact: [open a GitHub issue](https://github.com/Kanezal/better-antigravity/issues).
+comply promptly. Contact: [open a GitHub issue](https://github.com/ryancinsight/autogravity/issues).
 
 ## License
 

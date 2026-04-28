@@ -1,14 +1,13 @@
 <div align="center">
 
-# Better Antigravity
+# Autogravity
 
 **Community-driven fixes and improvements for [Antigravity IDE](https://antigravity.dev)**
 
-[![Open VSX](https://img.shields.io/open-vsx/v/kanezal/better-antigravity)](https://open-vsx.org/extension/kanezal/better-antigravity)
-[![npm](https://img.shields.io/npm/v/better-antigravity)](https://www.npmjs.com/package/better-antigravity)
+[![Open VSX](https://img.shields.io/open-vsx/v/ryancinsight/autogravity)](https://open-vsx.org/extension/ryancinsight/autogravity)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 [![Antigravity](https://img.shields.io/badge/Antigravity-v1.107.0+-blue.svg)](https://antigravity.dev)
-[![Sponsor](https://img.shields.io/badge/Sponsor-Support%20this%20project-ff69b4?logo=githubsponsors&logoColor=white)](https://github.com/Kanezal/better-antigravity#support)
+[![Sponsor](https://img.shields.io/badge/Sponsor-Support%20this%20project-ff69b4?logo=githubsponsors&logoColor=white)](https://github.com/ryancinsight/autogravity#support)
 
 *Antigravity is great. We just make it a little better.*
 
@@ -18,50 +17,98 @@
 
 ## What is this?
 
-Better Antigravity is both a **VS Code extension** and an **npm CLI tool** that fixes known bugs and adds quality-of-life features to Antigravity IDE.
+Autogravity is a **pure-Rust VS Code extension** and **standalone CLI tool** that fixes known bugs and adds quality-of-life features to Antigravity IDE.
 
 | Channel | What it does | Install |
 |---------|-------------|---------|
-| **Extension** | Auto-applies fixes on startup + chat rename + SDK features | [Open VSX](https://open-vsx.org/extension/kanezal/better-antigravity) |
-| **CLI** | Quick one-off patching via `npx` (no extension install needed) | `npx better-antigravity auto-run` |
+| **Extension** | Auto-applies fixes on startup, status command, revert command | [Open VSX](https://open-vsx.org/extension/ryancinsight/autogravity) |
+| **CLI** | Quick one-off patching via the compiled binary | `cargo run -p autogravity-cli -- apply` |
+| **CLI (experimental)** | Scroll-to-bottom and expand-all helper patches | `cargo run -p autogravity-cli --features scroll-to-bottom,expand-all -- apply --scroll-to-bottom --expand-all` |
 
 > [!NOTE]
-> The extension includes everything the CLI does, plus extra features powered by the [Antigravity SDK](https://www.npmjs.com/package/antigravity-sdk). If you install the extension, you don't need the CLI.
+> There is **no Node.js, no npm, no TypeScript** in this project. The entire implementation is Rust. The extension entry point is a single ~200-line static JavaScript shim (`extension.js`) whose only job is to boot a WASI binary and forward JSON messages — all logic lives in Rust.
+
+---
+
+## Architecture
+
+```
+autogravity/
+├── Cargo.toml                ← Workspace root
+├── Cargo.lock
+├── .cargo/config.toml        ← cargo xtask alias
+├── extension.js              ← ONLY JS file. Boots WASM worker, zero logic.
+├── package.json              ← Extension manifest. No dependencies field.
+├── static/
+│   └── BA-background.png
+└── crates/
+    ├── patcher/              ← ag-patcher: core engine (analysis, patching, checksums)
+    ├── cli/                  ← autogravity-cli: standalone binary (apply/check/revert)
+    ├── vscode/               ← ag-vscode: wasm32-wasip1 worker (JSON-RPC over stdio)
+    └── xtask/                ← xtask: build orchestrator (replaces build.mjs + npm scripts)
+```
+
+### Runtime data flow
+
+```
+VS Code Extension Host (Node/Electron)
+  └── extension.js  [~200 lines, zero npm deps]
+        └── spawn ag_vscode.wasm  via Node built-in WASI
+              └── ag-patcher  [statically linked Rust]
+                    ├── analysis/   structural regex on minified JS
+                    ├── patcher/    patch / revert / check + backup
+                    └── installer/  auto-discovery (CWD, PATH, Registry, defaults)
+```
+
+IPC: newline-delimited JSON over WASI stdio.
+- `stdin`  → `{ id, method, params }`
+- `stdout` ← `{ id, ok, result | error }`
+- `stderr` → VS Code OutputChannel (human-readable logs)
 
 ---
 
 ## Install (Extension)
 
-Search for **"Better Antigravity"** in the Extensions panel, or install from [Open VSX](https://open-vsx.org/extension/kanezal/better-antigravity).
+Search for **"Autogravity"** in the Extensions panel, or install from [Open VSX](https://open-vsx.org/extension/ryancinsight/autogravity).
 
 Manual install:
 
 ```bash
-antigravity --install-extension better-antigravity-0.5.0.vsix --force
+antigravity --install-extension autogravity-0.7.0.vsix --force
 ```
 
 On activation the extension will:
 1. **Auto-apply the auto-run fix** (silent, no prompt)
-2. **Initialize the SDK** for chat rename and future features
-3. **Install the integration script** (prompts for reload on first install, auto-reloads on updates)
-4. **Suppress integrity warnings** ("corrupt installation" notification silenced automatically)
+2. Register status and revert commands
 
 ---
 
-## Install (CLI only)
+## Install (CLI)
 
-If you just want the auto-run fix without installing an extension:
+Build the CLI binary and run it directly — no npm, no npx:
+
+```powershell
+# Run directly without a separate install step
+cargo run -p autogravity-cli -- apply
+
+# Or build first, then run the compiled binary
+cargo xtask build-cli
+.\target\release\autogravity.exe apply
+```
 
 ```bash
-npx better-antigravity auto-run            # apply fix
-npx better-antigravity auto-run --check    # check status
-npx better-antigravity auto-run --revert   # revert to original
+# Linux / macOS — run directly
+cargo run -p autogravity-cli -- apply
+
+# Or build first
+cargo xtask build-cli
+./target/release/autogravity apply
 ```
 
 Custom install path (if Antigravity is not in the default location):
 
 ```bash
-npx better-antigravity auto-run --path "D:\Antigravity"
+cargo run -p autogravity-cli -- apply --path "D:\Antigravity"
 ```
 
 ---
@@ -86,27 +133,183 @@ useEffect(() => {
 }, [])
 ```
 
-**The fix:** Our patcher adds the missing `useEffect`. It uses **structural regex matching** (not hardcoded variable names) so it works across Antigravity versions.
+**The fix:** The patcher adds the missing `useEffect`. It uses **structural regex matching** (not hardcoded variable names) so it works across Antigravity versions.
 
 > For the full root cause analysis, pattern matching explanation, and example output, see **[FIXES.md](FIXES.md)**.
 
-### Chat Rename (Extension only)
+### Status Command (Extension)
 
-Rename conversations to custom titles via the [Antigravity SDK](https://www.npmjs.com/package/antigravity-sdk) title proxy. Custom titles override the auto-generated summaries in the sidebar.
+`Ctrl+Shift+P` → **"Autogravity: Show Status"** — shows install root, version, and patch status per file.
 
-### Integrity Check Suppression (Extension only)
+### Revert Command (Extension)
 
-When the SDK patches workbench.html, Antigravity shows a sticky "Your installation appears to be corrupt" warning with no dismiss button. As of v0.4.0, the extension automatically updates the checksum in `product.json` after patching so IntegrityService sees `isPure = true`. No warnings on next restart.
+`Ctrl+Shift+P` → **"Autogravity: Revert Auto-Run Fix"** — restores original files from `.ba-backup`.
 
-Multiple SDK-based extensions are coordinated automatically -- the original checksum is restored only when the last extension uninstalls.
+---
 
-### Status Command (Extension only)
+## Patching
 
-`Ctrl+Shift+P` -> **"Better Antigravity: Show Status"** to see:
-- SDK initialization state
-- Language Server connection
-- Integration script status
-- Auto-run fix status per file
+### Apply
+
+Inject the auto-run fix into all target bundles. Creates `.ba-backup` files before touching anything.
+
+**CLI:**
+```powershell
+# Auto-detect Antigravity install location
+cargo run -p autogravity-cli -- apply
+
+# Explicit install path
+cargo run -p autogravity-cli -- apply --path "D:\Antigravity"
+```
+
+**Extension:** Patches are applied automatically on activation. No manual step required.
+
+Expected output:
+```
+╔══════════════════════════════════════════════════╗
+║  Antigravity "Always Proceed" Auto-Run Fix      ║
+║  autogravity — Rust edition                     ║
+╚══════════════════════════════════════════════════╝
+[INFO] Install root: D:\Antigravity
+[INFO] Version:      1.107.0 (IDE 1.19.6)
+
+── autorun ──────────────────────────────────────────
+  ✅ [workbench] Patched (+56 bytes)
+  ✅ [jetskiAgent] Patched (+55 bytes)
+
+✨ Done! Restart Antigravity.
+💡 Run 'autogravity revert' to undo.
+⚠️  Re-run after Antigravity updates.
+```
+
+If a file is already patched, apply is idempotent:
+```
+── autorun ──────────────────────────────────────────
+  ⏭️  [workbench]   Already up to date
+  ⏭️  [jetskiAgent] Already up to date
+  ✨ Already up to date — no changes needed.
+```
+
+#### Experimental patches
+
+Two additional helper patches are available behind Cargo feature flags for iterative testing. They are **off by default** and must be explicitly opted into at both compile time (feature flag) and runtime (CLI flag).
+
+| Feature flag | CLI flag | What it does |
+|---|---|---|
+| `scroll-to-bottom` | `--scroll-to-bottom` | Injects a `queueMicrotask` into the "Scroll to bottom" button handler that keeps the chat pinned to the end of the stream |
+| `expand-all` | `--expand-all` | Injects a `queueMicrotask` into the "Expand all" / "Collapse all" progress toggle so hidden sections open automatically |
+
+Enable one or both by passing `--features` to `cargo run`:
+
+```powershell
+# scroll-to-bottom only
+cargo run -p autogravity-cli --features scroll-to-bottom -- apply --scroll-to-bottom
+
+# expand-all only
+cargo run -p autogravity-cli --features expand-all -- apply --expand-all
+
+# both together
+cargo run -p autogravity-cli --features scroll-to-bottom,expand-all -- apply --scroll-to-bottom --expand-all
+
+# with an explicit install path
+cargo run -p autogravity-cli --features scroll-to-bottom,expand-all -- apply --scroll-to-bottom --expand-all --path "D:\Antigravity"
+```
+
+Expected output with both flags active:
+```
+── autorun ──────────────────────────────────────────
+  ✅ [workbench]   Patched (+56 bytes)
+  ✅ [jetskiAgent] Patched (+55 bytes)
+── scroll-to-bottom ─────────────────────────────────
+  ✅ [workbench:scroll-to-bottom] Patched (+189 bytes)
+  ➖ [jetskiAgent:scroll-to-bottom] Not applicable for this bundle
+── expand-all ───────────────────────────────────────
+  ✅ [workbench:expand-all] Patched (+247 bytes)
+  ➖ [jetskiAgent:expand-all] Not applicable for this bundle
+
+✨ Done! Restart Antigravity.
+```
+
+> [!NOTE]
+> `➖ Not applicable` is not an error. Some bundles simply do not contain the structural anchor for a given helper patch (e.g. `jetskiAgent.js` has no "Scroll to bottom" button).
+
+---
+
+### Check
+
+Inspect patch status without modifying any files.
+
+**CLI:**
+```powershell
+# Autorun patch only (default)
+cargo run -p autogravity-cli -- check
+
+# Include experimental patch status
+cargo run -p autogravity-cli --features scroll-to-bottom,expand-all -- check --scroll-to-bottom --expand-all
+
+# With explicit path
+cargo run -p autogravity-cli -- check --path "D:\Antigravity"
+```
+
+**Extension:** `Ctrl+Shift+P` → **"Autogravity: Show Status"**
+
+Status icons:
+
+| Icon | Meaning |
+|------|---------|
+| ✅ | Patch is applied — up to date |
+| ⬜ | Pattern found, patch NOT applied — ready to apply |
+| ⚠️ | Pattern not found — may be incompatible with this version |
+| ➖ | Not applicable — bundle does not contain this patch's anchor |
+
+Example output:
+```
+── autorun ──────────────────────────────────────────
+  ✅ [workbench]   up to date
+  ⬜ [jetskiAgent] NOT PATCHED — ready to apply
+── scroll-to-bottom ─────────────────────────────────
+  ✅ [workbench:scroll-to-bottom]   up to date
+  ➖ [jetskiAgent:scroll-to-bottom] not applicable (bundle has no anchor for this patch)
+
+💡 Run 'autogravity apply' to apply missing patches.
+```
+
+---
+
+### Revert
+
+Restore all target files from their `.ba-backup` originals. Safe to run at any time; if no backup exists the file is skipped.
+
+**CLI:**
+```powershell
+# Autorun patch only (default)
+cargo run -p autogravity-cli -- revert
+
+# Include experimental patches
+cargo run -p autogravity-cli --features scroll-to-bottom,expand-all -- revert --scroll-to-bottom --expand-all
+
+# With explicit path
+cargo run -p autogravity-cli -- revert --path "D:\Antigravity"
+```
+
+**Extension:** `Ctrl+Shift+P` → **"Autogravity: Revert Auto-Run Fix"**
+
+Expected output:
+```
+── autorun ──────────────────────────────────────────
+  ✅ [workbench]   Restored
+  ✅ [jetskiAgent] Restored
+
+✨ Restored! Restart Antigravity.
+```
+
+If no backup is present (patch was never applied, or backup was already cleaned up):
+```
+  ⏭️  No backup at 'workbench.desktop.main.js.ba-backup', skipping
+```
+
+> [!TIP]
+> Always revert before updating Antigravity. After the update finishes, run `apply` again to re-patch the new bundles.
 
 ---
 
@@ -114,18 +317,19 @@ Multiple SDK-based extensions are coordinated automatically -- the original chec
 
 | Command | Description |
 |---------|-------------|
-| `Better Antigravity: Show Status` | Show extension and fix status |
-| `Better Antigravity: Revert Auto-Run Fix` | Restore original files from backup |
+| `Autogravity: Show Status` | Show extension and fix status (equivalent to `cargo run -p autogravity-cli -- check`) |
+| `Autogravity: Revert Auto-Run Fix` | Restore original files from backup (equivalent to `cargo run -p autogravity-cli -- revert`) |
 
 ---
 
 ## Safety
 
-- **Automatic backups** -- original files saved as `.ba-backup` before patching
-- **One-command revert** -- CLI `--revert` or extension command
-- **Non-destructive** -- patches only add code, never remove existing logic
-- **Version-resilient** -- structural regex matching, not hardcoded variable names
-- **Async I/O** -- file operations don't block the extension host
+- **Automatic backups** — original files saved as `.ba-backup` before patching
+- **One-command revert** — `cargo run -p autogravity-cli -- revert` or extension command
+- **Non-destructive** — patches only add code, never remove existing logic
+- **Version-resilient** — structural regex matching, not hardcoded variable names
+- **Atomic writes** — all file operations use tmp-rename for crash safety
+- **Checksum sync** — `product.json` SHA-256 updated after patch to suppress integrity warnings
 
 ---
 
@@ -138,36 +342,45 @@ Multiple SDK-based extensions are coordinated automatically -- the original chec
 
 ---
 
-## Project Structure
-
-```
-better-antigravity/
-├── src/
-│   ├── extension.ts       # Extension entry point (thin orchestrator)
-│   ├── auto-run.ts        # Auto-run fix logic (async, no vscode dependency)
-│   └── commands.ts        # VS Code command handlers
-├── fixes/
-│   └── auto-run-fix/
-│       └── patch.js       # Standalone CLI patcher
-├── cli.js                 # npx entry point
-├── build.mjs              # esbuild config
-├── publish-ovsx.mjs       # Open VSX publish script
-└── package.json           # Dual: npm package + VS Code extension
-```
-
----
-
 ## Development
 
-```bash
-npm install
-npm run build              # Compile extension
-npm run watch              # Watch mode
-npm run package            # Build VSIX -> out/
-npm run publish:ovsx       # Publish to Open VSX (reads .env)
+**Prerequisites:** Rust stable toolchain with `wasm32-wasip1` target.
+
+```powershell
+rustup target add wasm32-wasip1
 ```
 
-The extension depends on [antigravity-sdk](https://www.npmjs.com/package/antigravity-sdk) from the monorepo sibling directory. The build script aliases it automatically.
+**Build commands** (all pure Rust, run from the repo root):
+
+```powershell
+# Build WASM worker → dist/ag_vscode.wasm
+cargo xtask build
+
+# Release-optimised WASM (smaller binary)
+cargo xtask build --release
+
+# Build standalone CLI binary
+cargo xtask build-cli
+
+# Run all workspace tests
+cargo xtask test
+
+# Produce out/autogravity.vsix (no vsce required)
+cargo xtask package
+
+# Remove dist/ and out/
+cargo xtask clean
+```
+
+The `package.json` `scripts` field mirrors these for editor tooling convenience:
+
+```powershell
+# These all delegate to cargo xtask — no npm install required
+npm run build
+npm run build:release
+npm run package
+npm run test
+```
 
 ---
 
@@ -175,12 +388,27 @@ The extension depends on [antigravity-sdk](https://www.npmjs.com/package/antigra
 
 Found another Antigravity bug? Have a fix? PRs are welcome.
 
-### Adding a new fix:
+### Adding a new fix
 
-1. Create a folder under `fixes/` with a descriptive name
-2. Include a `patch.js` that supports `--check` and `--revert` flags
-3. Use structural pattern matching, not hardcoded variable names
-4. Update this README's feature table
+All patch logic lives in the Rust `ag-patcher` crate — there is no JS patch layer.
+
+1. Add structural regex patterns to `crates/patcher/src/analysis/patterns.rs`
+2. Implement `patch_file` / `revert_file` / `check_file` variants in `crates/patcher/src/patcher/`
+3. Expose via `autogravity` subcommand in `crates/cli/src/main.rs`
+4. Add method dispatch in `crates/vscode/src/main.rs` for extension use
+5. Use structural pattern matching, not hardcoded variable names
+6. Write property tests first — see existing tests in `patcher/src/patcher/mod.rs`
+
+### Why Rust + WASM instead of N-API?
+
+| Concern | N-API (.node binding) | WASM (ag_vscode.wasm) |
+|---------|----------------------|----------------------|
+| Build toolchain | `napi-build` + Node headers | `cargo build --target wasm32-wasip1` |
+| Runtime requirement | Node.js FFI host | Node ≥ 22 built-in WASI (no deps) |
+| Cross-platform | Separate `.node` per platform | Single `.wasm` runs everywhere |
+| npm publish | Required (binary package) | Not required |
+| Sandbox | Full OS access via FFI | WASI capability model |
+| File access | Unrestricted | Explicit preopens only |
 
 ---
 
@@ -189,18 +417,7 @@ Found another Antigravity bug? Have a fix? PRs are welcome.
 > [!WARNING]
 > This project is not affiliated with Google or the Antigravity team. These are community patches and improvements. If Antigravity updates and the patches break, simply revert and re-apply (or wait for an updated patch).
 
-**Always report bugs officially** at [antigravity.google/support](https://antigravity.google/support) -- community patches are temporary solutions, not replacements for official fixes.
-
----
-
-## ❤️ Support
-
-If you find this project useful and want to support its development, you can send **USDT** to:
-
-| Network | Address |
-|---------|---------|
-| **TON** | `UQCjVh3C3mZc44GjT2IDsS4pmeOoUgRNxWMcb85NS5Bz_v1d` |
-| **TRON (TRC20)** | `TH3JKGjNrSDCsjkkSuneaSMZoJYF7CNTXD` |
+**Always report bugs officially** at [antigravity.google/support](https://antigravity.google/support) — community patches are temporary solutions, not replacements for official fixes.
 
 ---
 

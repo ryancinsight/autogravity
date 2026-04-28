@@ -1,0 +1,19 @@
+[package]
+name        = "xtask"
+description = "Pure-Rust build orchestrator for autogravity — replaces build.mjs and npm scripts"
+version.workspace    = true
+edition.workspace    = true
+authors.workspace    = true
+license.workspace    = true
+repository.workspace = true
+
+[[bin]]
+name = "xtask"
+path = "src/main.rs"
+
+[dependencies]
+anyhow  = "1"
+clap    = { version = "4", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = { workspace = true }

@@ -1,0 +1,36 @@
+[workspace]
+members = [
+    "crates/patcher",
+    "crates/cli",
+    "crates/vscode",
+    "crates/xtask",
+]
+resolver = "2"
+
+[workspace.package]
+version    = "0.1.0"
+edition    = "2021"
+authors    = ["RyanClanton"]
+license    = "AGPL-3.0-or-later"
+repository = "https://github.com/ryancinsight/autogravity"
+
+[workspace.dependencies]
+# Core
+anyhow      = "1"
+regex       = "1"
+lazy_static = "1"
+thiserror   = "1"
+memmap2     = "0.9"
+log         = "0.4"
+env_logger  = { version = "0.11", default-features = false, features = ["auto-color", "humantime"] }
+
+# Windows registry (consumed by patcher crate with cfg(windows))
+winreg = "0.52"
+
+# CLI
+clap = { version = "4", features = ["derive"] }
+
+
+
+# Test utilities
+tempfile = "3"

@@ -1,0 +1,19 @@
+[package]
+name        = "ag-vscode"
+description = "WASI extension worker for autogravity — runs as wasm32-wasip1 binary inside VS Code's WASM-WASI host"
+version.workspace    = true
+edition.workspace    = true
+authors.workspace    = true
+license.workspace    = true
+repository.workspace = true
+
+[[bin]]
+name = "ag_vscode"
+path = "src/main.rs"
+
+[dependencies]
+ag-patcher  = { path = "../patcher" }
+serde       = { version = "1", features = ["derive"] }
+serde_json  = "1"
+log         = { workspace = true }
+env_logger  = { workspace = true }

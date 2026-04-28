@@ -1,12 +1,12 @@
 .env
-publish-ovsx.mjs
 .git/
 .gitignore
-node_modules/
+.vscodeignore
+.cargo/
+crates/
+target/
+native/
 out/
-src/
-build.mjs
-tsconfig.json
 *.bak
 *.log
 *.map
